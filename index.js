@@ -5,6 +5,10 @@ import * as z from 'zod/v4'
 
 const API_URL = process.env.DRAINS_API_URL
 const API_TOKEN = process.env.DRAINS_API_TOKEN
+// Optional: an Azure API Management subscription key, for a drains
+// deployment that sits behind an API Management gateway. Sent on every call
+// as Ocp-Apim-Subscription-Key; unset, requests are exactly as before.
+const APIM_KEY = process.env.DRAINS_APIM_KEY
 
 if (!API_URL || !API_TOKEN) {
   console.error('DRAINS_API_URL and DRAINS_API_TOKEN must both be set.')
@@ -21,12 +25,18 @@ async function api(method, path, body) {
     method,
     headers: {
       Authorization: `Bearer ${API_TOKEN}`,
+      ...(APIM_KEY ? { 'Ocp-Apim-Subscription-Key': APIM_KEY } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
+  if (!res.ok) {
+    // API Management answers with { statusCode, message } rather than the
+    // app's { error }: a missing/invalid key (401) or a rate limit (429).
+    if (res.status === 429) throw new Error(data.message || 'Rate limit reached; try again shortly.')
+    throw new Error(data.error || data.message || `Request failed (${res.status})`)
+  }
   return data
 }
 
