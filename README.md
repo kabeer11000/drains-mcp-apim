@@ -14,8 +14,8 @@ Setup:
       "command": "npx",
       "args": ["-y", "github:drains-dev/mcp"],
       "env": {
-        "SKUNKWORKS_API_URL": "https://your-deployment.example.com",
-        "SKUNKWORKS_API_TOKEN": "the token you created above"
+        "DRAINS_API_URL": "https://your-deployment.example.com",
+        "DRAINS_API_TOKEN": "the token you created above"
       }
     }
   }
